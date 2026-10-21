@@ -2,32 +2,32 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Levels on CyberJagadeesh</title>
-    <link>http://localhost:1313/levels/</link>
+    <link>https://cyberjagadeesh.github.io/levels/</link>
     <description>Recent content in Levels on CyberJagadeesh</description>
     <generator>Hugo</generator>
     <language>en</language>
     <copyright>CyberJagadeesh</copyright>
-    <lastBuildDate>Thu, 27 Feb 2025 11:17:54 +0530</lastBuildDate>
-    <atom:link href="http://localhost:1313/levels/index.xml" rel="self" type="application/rss+xml" />
+    <lastBuildDate>Wed, 21 Oct 2026 10:38:52 +0530</lastBuildDate>
+    <atom:link href="https://cyberjagadeesh.github.io/levels/index.xml" rel="self" type="application/rss+xml" />
     <item>
       <title>Medium</title>
-      <link>http://localhost:1313/levels/medium/</link>
-      <pubDate>Thu, 27 Feb 2025 11:17:54 +0530</pubDate>
-      <guid>http://localhost:1313/levels/medium/</guid>
+      <link>https://cyberjagadeesh.github.io/levels/medium/</link>
+      <pubDate>Wed, 21 Oct 2026 10:38:52 +0530</pubDate>
+      <guid>https://cyberjagadeesh.github.io/levels/medium/</guid>
       <description></description>
     </item>
     <item>
       <title>Easy</title>
-      <link>http://localhost:1313/levels/easy/</link>
+      <link>https://cyberjagadeesh.github.io/levels/easy/</link>
       <pubDate>Wed, 19 Feb 2025 21:02:46 +0530</pubDate>
-      <guid>http://localhost:1313/levels/easy/</guid>
+      <guid>https://cyberjagadeesh.github.io/levels/easy/</guid>
       <description></description>
     </item>
     <item>
       <title>Hard</title>
-      <link>http://localhost:1313/levels/hard/</link>
+      <link>https://cyberjagadeesh.github.io/levels/hard/</link>
       <pubDate>Mon, 23 Sep 2024 23:22:49 +0530</pubDate>
-      <guid>http://localhost:1313/levels/hard/</guid>
+      <guid>https://cyberjagadeesh.github.io/levels/hard/</guid>
       <description></description>
     </item>
   </channel>

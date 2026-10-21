@@ -2,18 +2,25 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Series on CyberJagadeesh</title>
-    <link>http://localhost:1313/series/</link>
+    <link>https://cyberjagadeesh.github.io/series/</link>
     <description>Recent content in Series on CyberJagadeesh</description>
     <generator>Hugo</generator>
     <language>en</language>
     <copyright>CyberJagadeesh</copyright>
-    <lastBuildDate>Thu, 27 Feb 2025 11:17:54 +0530</lastBuildDate>
-    <atom:link href="http://localhost:1313/series/index.xml" rel="self" type="application/rss+xml" />
+    <lastBuildDate>Wed, 21 Oct 2026 10:38:52 +0530</lastBuildDate>
+    <atom:link href="https://cyberjagadeesh.github.io/series/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Mobilehackinglab</title>
+      <link>https://cyberjagadeesh.github.io/series/mobilehackinglab/</link>
+      <pubDate>Wed, 21 Oct 2026 10:38:52 +0530</pubDate>
+      <guid>https://cyberjagadeesh.github.io/series/mobilehackinglab/</guid>
+      <description></description>
+    </item>
     <item>
       <title>Tryhackme</title>
-      <link>http://localhost:1313/series/tryhackme/</link>
+      <link>https://cyberjagadeesh.github.io/series/tryhackme/</link>
       <pubDate>Thu, 27 Feb 2025 11:17:54 +0530</pubDate>
-      <guid>http://localhost:1313/series/tryhackme/</guid>
+      <guid>https://cyberjagadeesh.github.io/series/tryhackme/</guid>
       <description></description>
     </item>
   </channel>

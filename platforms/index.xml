@@ -2,25 +2,32 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Platforms on CyberJagadeesh</title>
-    <link>http://localhost:1313/platforms/</link>
+    <link>https://cyberjagadeesh.github.io/platforms/</link>
     <description>Recent content in Platforms on CyberJagadeesh</description>
     <generator>Hugo</generator>
     <language>en</language>
     <copyright>CyberJagadeesh</copyright>
-    <lastBuildDate>Thu, 27 Feb 2025 11:17:54 +0530</lastBuildDate>
-    <atom:link href="http://localhost:1313/platforms/index.xml" rel="self" type="application/rss+xml" />
+    <lastBuildDate>Wed, 21 Oct 2026 10:38:52 +0530</lastBuildDate>
+    <atom:link href="https://cyberjagadeesh.github.io/platforms/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Android</title>
+      <link>https://cyberjagadeesh.github.io/platforms/android/</link>
+      <pubDate>Wed, 21 Oct 2026 10:38:52 +0530</pubDate>
+      <guid>https://cyberjagadeesh.github.io/platforms/android/</guid>
+      <description></description>
+    </item>
     <item>
       <title>Linux</title>
-      <link>http://localhost:1313/platforms/linux/</link>
+      <link>https://cyberjagadeesh.github.io/platforms/linux/</link>
       <pubDate>Thu, 27 Feb 2025 11:17:54 +0530</pubDate>
-      <guid>http://localhost:1313/platforms/linux/</guid>
+      <guid>https://cyberjagadeesh.github.io/platforms/linux/</guid>
       <description></description>
     </item>
     <item>
       <title>Windows</title>
-      <link>http://localhost:1313/platforms/windows/</link>
+      <link>https://cyberjagadeesh.github.io/platforms/windows/</link>
       <pubDate>Wed, 09 Oct 2024 22:44:52 +0530</pubDate>
-      <guid>http://localhost:1313/platforms/windows/</guid>
+      <guid>https://cyberjagadeesh.github.io/platforms/windows/</guid>
       <description></description>
     </item>
   </channel>

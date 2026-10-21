@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>AndroidIntent on CyberJagadeesh</title>
+    <link>https://cyberjagadeesh.github.io/tags/androidintent/</link>
+    <description>Recent content in AndroidIntent on CyberJagadeesh</description>
+    <generator>Hugo</generator>
+    <language>en</language>
+    <copyright>CyberJagadeesh</copyright>
+    <lastBuildDate>Wed, 21 Oct 2026 10:38:52 +0530</lastBuildDate>
+    <atom:link href="https://cyberjagadeesh.github.io/tags/androidintent/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Tide Lock | MHL Writeup</title>
+      <link>https://cyberjagadeesh.github.io/posts/mhl/tide_lock/writeup/</link>
+      <pubDate>Wed, 21 Oct 2026 10:38:52 +0530</pubDate>
+      <guid>https://cyberjagadeesh.github.io/posts/mhl/tide_lock/writeup/</guid>
+      <description>&lt;h1 id=&#34;tide-lock-exploiting-an-unsafe-android-intent-uri-flow&#34;&gt;Tide Lock: Exploiting an Unsafe Android &lt;code&gt;intent:&lt;/code&gt; URI Flow&lt;/h1&gt;&#xA;&lt;h2 id=&#34;introduction&#34;&gt;Introduction&lt;/h2&gt;&#xA;&lt;p&gt;&lt;a href=&#34;https://academy.mobilehackinglab.com/course/lab-tidelock-ctf&#34; target=&#34;_blank&#34; rel=&#34;noopener&#34;&gt;Tide Lock&lt;/a&gt;&#xA; is an Android password-manager application used in a &lt;a href=&#34;https://academy.mobilehackinglab.com&#34; target=&#34;_blank&#34; rel=&#34;noopener&#34;&gt;Mobile Hacking Lab&lt;/a&gt;&#xA; exercise. The application stores website credentials and provides functionality for creating, editing, and viewing password entries.&lt;/p&gt;&#xA;&lt;p&gt;The core security issue is an &lt;strong&gt;unsafe handling of untrusted URLs&lt;/strong&gt;. A URL stored in a password entry is later parsed with &lt;code&gt;Intent.parseUri()&lt;/code&gt; and passed to &lt;code&gt;startActivity()&lt;/code&gt;. Because the application does not adequately constrain the resulting Intent at that point, an attacker-controlled URL can be used to reach an internal application component.&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <title>Tide Lock | MHL Writeup :: CyberJagadeesh - Learn Cyber Security</title>
+  
+  <meta http-equiv="content-type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta
+  name="description"
+  content="Tide Lock: Exploiting an Unsafe Android intent: URI Flow Introduction Tide Lock is an Android password-manager application used in a Mobile Hacking Lab exercise. The application stores website credentials and provides functionality for creating, editing, and viewing password entries.
+The core security issue is an unsafe handling of untrusted URLs. A URL stored in a password entry is later parsed with Intent.parseUri() and passed to startActivity(). Because the application does not adequately constrain the resulting Intent at that point, an attacker-controlled URL can be used to reach an internal application component.
+"
+/>
+<meta
+  name="keywords"
+  content="cyber security, penetration testing, ethical hacking, vulnerability assessment, network security, application security, web application security, security testing, red teaming, bug bounty, CTFs, cybersecurity challenges, hacking tutorials, security tools, exploit development, reverse engineering, penetration tester, security researcher, security analyst, information security, digital forensics, incident response, threat intelligence, security awareness, social engineering, phishing, malware analysis, cryptography, cloud security, IoT security, mobile security, how to become a penetration tester, penetration testing tools, CTF challenges for beginners, web application penetration testing, network penetration testing, exploit development tutorial, reverse engineering techniques, bug bounty hunting tips, security research projects, cyber security certifications"
+/>
+<meta name="robots" content="noodp" /><link rel="manifest" href="/manifest.json" /><meta property="og:url" content="https://cyberjagadeesh.github.io/posts/mhl/tide_lock/writeup/">
+  <meta property="og:site_name" content="CyberJagadeesh">
+  <meta property="og:title" content="Tide Lock | MHL Writeup">
+  <meta property="og:description" content="Tide Lock: Exploiting an Unsafe Android intent: URI Flow Introduction Tide Lock is an Android password-manager application used in a Mobile Hacking Lab exercise. The application stores website credentials and provides functionality for creating, editing, and viewing password entries.
+The core security issue is an unsafe handling of untrusted URLs. A URL stored in a password entry is later parsed with Intent.parseUri() and passed to startActivity(). Because the application does not adequately constrain the resulting Intent at that point, an attacker-controlled URL can be used to reach an internal application component.">
+  <meta property="og:locale" content="en">
+  <meta property="og:type" content="article">
+    <meta property="article:section" content="posts">
+    <meta property="article:published_time" content="2026-10-21T10:38:52+05:30">
+    <meta property="article:modified_time" content="2026-10-21T10:38:52+05:30">
+    <meta property="article:tag" content="Jadx">
+    <meta property="article:tag" content="Ghidra">
+    <meta property="article:tag" content="AndroidIntent">
+
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Tide Lock | MHL Writeup">
+  <meta name="twitter:description" content="Tide Lock: Exploiting an Unsafe Android intent: URI Flow Introduction Tide Lock is an Android password-manager application used in a Mobile Hacking Lab exercise. The application stores website credentials and provides functionality for creating, editing, and viewing password entries.
+The core security issue is an unsafe handling of untrusted URLs. A URL stored in a password entry is later parsed with Intent.parseUri() and passed to startActivity(). Because the application does not adequately constrain the resulting Intent at that point, an attacker-controlled URL can be used to reach an internal application component.">
+
+
+<link rel="canonical" href="https://cyberjagadeesh.github.io/posts/mhl/tide_lock/writeup/" />
+
+<link rel="shortcut icon" href="/favicon.ico" />
+<link rel="stylesheet" href="/css/index.min.1f9b3e6594d41770030cc9cea67e9220cd9066bb33910ebfb19ea46cf6b4b50c.css">
+
+
+
+
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-376DY6PW0W"></script>
+      <script>
+        var doNotTrack = false;
+        if ( false ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-376DY6PW0W');
+        }
+      </script>
+
+
+
+
+  
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Article","author":{"@type":"Person","name":"CyberJagadeesh"},"dateModified":"2026-10-21T10:38:52+05:30","datePublished":"2026-10-21T10:38:52+05:30","description":"Tide Lock: Exploiting an Unsafe Android intent: URI Flow Introduction Tide Lock is an Android password-manager application used in a Mobile Hacking Lab exercise. The application stores website credentials and provides functionality for creating, editing, and viewing password entries.\nThe core security issue is an unsafe handling of untrusted URLs. A URL stored in a password entry is later parsed with Intent.parseUri() and passed to startActivity(). Because the application does not adequately constrain the resulting Intent at that point, an attacker-controlled URL can be used to reach an internal application component.\n","image":"/posts/mhl/tide_lock/tidelock.png","name":"Tide Lock | MHL Writeup","url":"https://cyberjagadeesh.github.io/posts/mhl/tide_lock/writeup/"}
+</script>
+
+</head>
+<body class="flex flex-col min-h-screen w-full bg-slate-50 dark:bg-gray-800"><header class="flex flex-none justify-center z-10">
+    <div class="flex flex-row gap justify-between w-full max-w-4xl lg:max-w-5xl h-12 mt-3">
+  <div class="flex-none ml-2 md:ml-0">
+    <a href="/" class="">
+      <img class="h-12 w-12 rounded-full object-cover bg-gray-100" src="/logo.png" alt="logo">
+    </a>
+  </div>
+  <div class="flex-1"></div>
+  <div class="flex-none">
+    
+
+
+
+<nav class="h-full static">
+  <button id="navbar-menu-toggle" type="button" class="inline-flex items-center p-2 text-sm text-slate-800 dark:text-slate-200 rounded-lg md:hidden" aria-controls="navbar-menu" aria-expanded="false">
+    <span class="sr-only">Open main menu</span>
+    <i class="w-8 h-8">
+      <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-menu-2" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+  <path d="M4 6l16 0" />
+  <path d="M4 12l16 0" />
+  <path d="M4 18l16 0" />
+</svg>
+
+    </i>
+  </button>
+  <div class="absolute md:static top-16 left-0 right-0 z-50 hidden w-full md:block md:w-auto" id="navbar-menu">
+    <ul class="flex flex-col mx-2 md:mx-0 md:flex-row md:border-0 rounded-sm md:rounded-full px-3 text-base font-medium text-slate-800 dark:text-slate-200 shadow-lg bg-white dark:bg-gray-600 shadow-slate-800/5 dark:shadow-slate-200/5 ring-1 ring-slate-900/5 dark:ring-slate-100/5">
+    
+        <li id="about" class="">
+          <a class="block px-3 py-3 hover:text-emerald-600"
+            href="/about/" title="About">About</a>
+        </li>
+      
+    
+        <li id="post" class="">
+          <a class="block px-3 py-3 hover:text-emerald-600 text-emerald-600"
+            href="/posts/" title="Post">Post</a>
+        </li>
+      
+    
+    </ul>
+  </div>
+</nav>
+
+
+  </div>
+  
+  <div class="flex-none mx-1"></div>
+  
+  <div class="flex-none md:hidden">
+    <a href=/search/ class="inline-flex items-center p-2 text-sm text-slate-800 dark:text-slate-200 rounded-lg" aria-controls="navbar-menu" aria-expanded="false">
+      <span class="sr-only">Search</span>
+      <i class="w-8 h-8">
+        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-search" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+    <path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" />
+    <path d="M21 21l-6 -6" />
+</svg>
+
+      </i>
+    </a>
+  </div>
+  <div class="darkmode-toggle flex flex-none mr-2 md:mr-0">
+    <label for="darkmode-toggle" class="flex items-center px-3 cursor-pointer rounded-full bg-gray-100 dark:bg-gray-600" title="Toggle dark mode">
+      <input name="darkmode-toggle" id="darkmode-toggle" type="checkbox" class="sr-only peer" aria-label="Toggle dark mode">
+      <div class="group flex flex-row gap-1 justify-center h-8 px-1 rounded-full bg-white dark:bg-gray-700">
+        <i class="h-6 w-6 flex-none rounded-full bg-yellow-400 place-self-center peer-checked:group-[]:invisible">
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-brightness-down" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"></path>
+   <path d="M12 5l0 .01"></path>
+   <path d="M17 7l0 .01"></path>
+   <path d="M19 12l0 .01"></path>
+   <path d="M17 17l0 .01"></path>
+   <path d="M12 19l0 .01"></path>
+   <path d="M7 17l0 .01"></path>
+   <path d="M5 12l0 .01"></path>
+   <path d="M7 7l0 .01"></path>
+</svg>
+
+        </i>
+        <i class="h-6 w-6 flex-none rounded-full place-self-center invisible peer-checked:group-[]:visible">
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-moon-stars" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"></path>
+   <path d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2"></path>
+   <path d="M19 11h2m-1 -1v2"></path>
+</svg>
+
+        </i>
+      </div>
+    </label>
+  </div>
+</div>
+
+  </header>
+  <main class="flex flex-auto justify-center">
+    
+<div class="w-full max-w-4xl lg:max-w-5xl">
+  <div class="flex flex-col mt-6 mx-2 md:mx-0 rounded-lg overflow-hidden shadow-md bg-white dark:bg-gray-700">
+    <div>
+      <a href="/posts/mhl/tide_lock/writeup/">
+        <figure>
+    <img class="w-full object-cover h-36 md:h-48 xl:h-60" src="/posts/mhl/tide_lock/tidelock.png"
+      alt="Tide Lock | MHL Writeup" title="Tide Lock | MHL Writeup"
+      loading="lazy"
+    >
+  </figure>
+      </a>
+    </div>
+    <div class="flex flex-col gap-y-3 p-6">
+      <h1 class="text-4xl font-semibold text-slate-800 dark:text-slate-100">
+        <a href="/posts/mhl/tide_lock/writeup/">Tide Lock | MHL Writeup</a>
+      </h1>
+
+      
+      
+  <ul class="flex flex-row flex-wrap text-slate-500 dark:text-slate-300">
+    
+      
+      <li>
+        <a href="/categories/ctf/"
+          class="text-sm mr-2 px-2 py-1 rounded border border-emerald-800 bg-emerald-800 text-slate-50">
+          CTF
+        </a>
+      </li>
+      
+    
+    
+      
+      <li>
+        <a href="/tags/jadx/"
+          class="flex flex-row text-sm mr-2 py-1">
+          <i class="h-5 w-5 flex-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M5 9l14 0"></path>
+   <path d="M5 15l14 0"></path>
+   <path d="M11 4l-4 16"></path>
+   <path d="M17 4l-4 16"></path>
+</svg>
+
+          </i>
+          <span class="ml-0">Jadx</span>
+        </a>
+      </li>
+      
+      <li>
+        <a href="/tags/ghidra/"
+          class="flex flex-row text-sm mr-2 py-1">
+          <i class="h-5 w-5 flex-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M5 9l14 0"></path>
+   <path d="M5 15l14 0"></path>
+   <path d="M11 4l-4 16"></path>
+   <path d="M17 4l-4 16"></path>
+</svg>
+
+          </i>
+          <span class="ml-0">Ghidra</span>
+        </a>
+      </li>
+      
+      <li>
+        <a href="/tags/androidintent/"
+          class="flex flex-row text-sm mr-2 py-1">
+          <i class="h-5 w-5 flex-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M5 9l14 0"></path>
+   <path d="M5 15l14 0"></path>
+   <path d="M11 4l-4 16"></path>
+   <path d="M17 4l-4 16"></path>
+</svg>
+
+          </i>
+          <span class="ml-0">AndroidIntent</span>
+        </a>
+      </li>
+      
+    
+    
+      
+      <li>
+        <a href="/series/mobilehackinglab/"
+          class="flex flex-row text-sm mr-2 py-1">
+          <i class="h-5 w-5 flex-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M5 9l14 0"></path>
+   <path d="M5 15l14 0"></path>
+   <path d="M11 4l-4 16"></path>
+   <path d="M17 4l-4 16"></path>
+</svg>
+
+          </i>
+          <span class="ml-0">Mobilehackinglab</span>
+        </a>
+      </li>
+      
+    
+    
+      
+      <li>
+        <a href="/platforms/android/"
+          class="flex flex-row text-sm mr-2 py-1">
+          <i class="h-5 w-5 flex-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M5 9l14 0"></path>
+   <path d="M5 15l14 0"></path>
+   <path d="M11 4l-4 16"></path>
+   <path d="M17 4l-4 16"></path>
+</svg>
+
+          </i>
+          <span class="ml-0">Android</span>
+        </a>
+      </li>
+      
+    
+    
+      
+      <li>
+        <a href="/levels/medium/"
+          class="flex flex-row text-sm mr-2 py-1">
+          <i class="h-5 w-5 flex-none">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M5 9l14 0"></path>
+   <path d="M5 15l14 0"></path>
+   <path d="M11 4l-4 16"></path>
+   <path d="M17 4l-4 16"></path>
+</svg>
+
+          </i>
+          <span class="ml-0">Medium</span>
+        </a>
+      </li>
+      
+    
+    
+  </ul>
+
+
+
+      <div class="flex flex-col gap-y-1 md:flex-row md:gap-y-0 md:gap-x-4 text-slate-500 dark:text-slate-300">
+  
+  
+  <div class="flex flex-row text-base gap-x-1">
+    <i class="h-6 w-6 flex-none">
+      <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-calendar" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"></path>
+   <path d="M16 3v4"></path>
+   <path d="M8 3v4"></path>
+   <path d="M4 11h16"></path>
+   <path d="M11 15h1"></path>
+   <path d="M12 15v3"></path>
+</svg>
+
+    </i>
+    <time datetime="2026-10-21T10:38:52&#43;05:30">
+      2026-10-21
+    </time>
+  </div>
+
+  <div class="flex flex-row text-base gap-x-1">
+    <i class="h-6 w-6 flex-none">
+      <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hourglass-high" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M6.5 7h11"></path>
+   <path d="M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1z"></path>
+   <path d="M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1z"></path>
+</svg>
+
+    </i>
+    <span>
+      12 minutes to read
+    </span>
+  </div>
+</div>
+
+
+      
+        
+        <section class="prose prose-slate dark:prose-invert w-full max-w-4xl lg:max-w-5xl mt-6">
+          <h2>Table of Contents</h2>
+          <aside><nav id="TableOfContents">
+  <ul>
+    <li><a href="#introduction">Introduction</a></li>
+    <li><a href="#application-architecture">Application Architecture</a></li>
+    <li><a href="#application-startup-flow">Application Startup Flow</a></li>
+    <li><a href="#password-entries">Password Entries</a></li>
+    <li><a href="#identifying-the-vulnerable-code-path">Identifying the Vulnerable Code Path</a></li>
+    <li><a href="#the-intent-uri-handling">The <code>intent:</code> URI Handling</a></li>
+    <li><a href="#native-url-scheme-obfuscation">Native URL-Scheme Obfuscation</a></li>
+    <li><a href="#understanding-sanitizeintent">Understanding <code>sanitizeIntent()</code></a>
+      <ul>
+        <li><a href="#why-the-sanitization-does-not-prevent-the-lab-attack">Why the Sanitization Does Not Prevent the Lab Attack</a></li>
+      </ul>
+    </li>
+    <li><a href="#the-intended-target-flagactivity">The Intended Target: <code>FlagActivity</code></a></li>
+    <li><a href="#why-the-initial-injection-attempt-fails">Why the Initial Injection Attempt Fails</a></li>
+    <li><a href="#the-validation-bypass-editing-an-existing-entry">The Validation Bypass: Editing an Existing Entry</a>
+      <ul>
+        <li><a href="#the-security-lesson">The Security Lesson</a></li>
+      </ul>
+    </li>
+    <li><a href="#triggering-the-vulnerable-flow">Triggering the Vulnerable Flow</a></li>
+    <li><a href="#lab-result">Lab Result</a></li>
+    <li><a href="#root-cause">Root Cause</a>
+      <ul>
+        <li><a href="#1-a-security-sensitive-field-is-treated-as-a-url">1. A security-sensitive field is treated as a URL</a></li>
+        <li><a href="#2-validation-is-inconsistent">2. Validation is inconsistent</a></li>
+        <li><a href="#3-intent-urls-are-deliberately-recognized">3. <code>intent:</code> URLs are deliberately recognized</a></li>
+        <li><a href="#4-the-url-is-converted-into-an-android-intent">4. The URL is converted into an Android Intent</a></li>
+        <li><a href="#5-the-resulting-intent-is-launched">5. The resulting Intent is launched</a></li>
+        <li><a href="#6-package-restriction-is-not-equivalent-to-component-authorization">6. Package restriction is not equivalent to component authorization</a></li>
+      </ul>
+    </li>
+    <li><a href="#recommended-remediation">Recommended Remediation</a>
+      <ul>
+        <li><a href="#apply-url-validation-consistently">Apply URL validation consistently</a></li>
+        <li><a href="#do-not-parse-arbitrary-intent-uris">Do not parse arbitrary <code>intent:</code> URIs</a></li>
+        <li><a href="#prefer-an-explicit-allowlist">Prefer an explicit allowlist</a></li>
+        <li><a href="#avoid-relying-on-obfuscation">Avoid relying on obfuscation</a></li>
+        <li><a href="#treat-intent-construction-as-a-privileged-operation">Treat Intent construction as a privileged operation</a></li>
+      </ul>
+    </li>
+    <li><a href="#key-takeaways">Key Takeaways</a></li>
+  </ul>
+</nav></aside>
+        </section>
+        
+      
+
+      <article class="mt-6 w-full max-w-4xl lg:max-w-5xl prose prose-slate dark:prose-invert prose-quoteless post-content">
+        <h1 id="tide-lock-exploiting-an-unsafe-android-intent-uri-flow">Tide Lock: Exploiting an Unsafe Android <code>intent:</code> URI Flow</h1>
+<h2 id="introduction">Introduction</h2>
+<p><a href="https://academy.mobilehackinglab.com/course/lab-tidelock-ctf" target="_blank" rel="noopener">Tide Lock</a>
+ is an Android password-manager application used in a <a href="https://academy.mobilehackinglab.com" target="_blank" rel="noopener">Mobile Hacking Lab</a>
+ exercise. The application stores website credentials and provides functionality for creating, editing, and viewing password entries.</p>
+<p>The core security issue is an <strong>unsafe handling of untrusted URLs</strong>. A URL stored in a password entry is later parsed with <code>Intent.parseUri()</code> and passed to <code>startActivity()</code>. Because the application does not adequately constrain the resulting Intent at that point, an attacker-controlled URL can be used to reach an internal application component.</p>
+<p>The application&rsquo;s manifest declares several activities as non-exported, including <code>FlagActivity</code>. However, the Android component restriction does not prevent the application itself from launching its own non-exported activities. Consequently, if attacker-controlled data reaches an internal <code>startActivity()</code> call, it can potentially be used to invoke components that are not directly accessible to another application.</p>
+<p>The lab demonstrates this issue by reaching <code>FlagActivity</code> and retrieving the challenge flag.</p>
+<hr>
+<h2 id="application-architecture">Application Architecture</h2>
+<p>The application requests Internet access:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-xml" data-lang="xml"><span class="line"><span class="cl"><span class="nt">&lt;uses-permission</span> <span class="na">android:name=</span><span class="s">&#34;android.permission.INTERNET&#34;</span><span class="nt">/&gt;</span>
+</span></span></code></pre></div><p>Its manifest contains several activities. <code>MainActivity</code> is exported and serves as the launcher activity, while the password-management activities are marked as non-exported.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-xml" data-lang="xml"><span class="line"><span class="cl"><span class="nt">&lt;activity</span>
+</span></span><span class="line"><span class="cl">    <span class="na">android:name=</span><span class="s">&#34;com.mobilehackinglab.yay.tidelock.MainActivity&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="na">android:exported=</span><span class="s">&#34;true&#34;</span><span class="nt">&gt;</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&lt;intent-filter&gt;</span>
+</span></span><span class="line"><span class="cl">        <span class="nt">&lt;action</span> <span class="na">android:name=</span><span class="s">&#34;android.intent.action.MAIN&#34;</span><span class="nt">/&gt;</span>
+</span></span><span class="line"><span class="cl">        <span class="nt">&lt;category</span> <span class="na">android:name=</span><span class="s">&#34;android.intent.category.LAUNCHER&#34;</span><span class="nt">/&gt;</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&lt;/intent-filter&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="nt">&lt;/activity&gt;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="nt">&lt;activity</span>
+</span></span><span class="line"><span class="cl">    <span class="na">android:name=</span><span class="s">&#34;com.mobilehackinglab.yay.tidelock.LockerActivity&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="na">android:exported=</span><span class="s">&#34;false&#34;</span><span class="nt">/&gt;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="nt">&lt;activity</span>
+</span></span><span class="line"><span class="cl">    <span class="na">android:name=</span><span class="s">&#34;com.mobilehackinglab.yay.tidelock.CreateMasterPasswordActivity&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="na">android:exported=</span><span class="s">&#34;false&#34;</span><span class="nt">/&gt;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="nt">&lt;activity</span>
+</span></span><span class="line"><span class="cl">    <span class="na">android:name=</span><span class="s">&#34;com.mobilehackinglab.yay.tidelock.FlagActivity&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="na">android:exported=</span><span class="s">&#34;false&#34;</span><span class="nt">/&gt;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="nt">&lt;activity</span>
+</span></span><span class="line"><span class="cl">    <span class="na">android:name=</span><span class="s">&#34;com.mobilehackinglab.yay.tidelock.EditPasswordActivity&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="na">android:exported=</span><span class="s">&#34;false&#34;</span><span class="nt">/&gt;</span>
+</span></span></code></pre></div><p>The relevant component configuration is important because <code>FlagActivity</code> is not exported. An external application therefore cannot simply launch it through the normal Android component-resolution mechanism. The vulnerable code, however, executes inside Tide Lock itself, which changes the security boundary.</p>
+<hr>
+<h2 id="application-startup-flow">Application Startup Flow</h2>
+<p>When Tide Lock starts, <code>MainActivity</code> checks whether a master password has already been configured.</p>
+<p>If no master password exists, the application launches <code>CreateMasterPasswordActivity</code>. Otherwise, it proceeds to <code>LockerActivity</code>.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">MainActivity</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="kd">protected</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onCreate</span><span class="p">(</span><span class="n">Bundle</span><span class="w"> </span><span class="n">yaybundleyay</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">authManager</span><span class="p">.</span><span class="na">isMasterPasswordSet</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">startActivity</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Intent</span><span class="p">(</span><span class="n">mainActivity</span><span class="p">,</span><span class="w"> </span><span class="n">CreateMasterPasswordActivity</span><span class="p">.</span><span class="na">class</span><span class="p">));</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">finish</span><span class="p">();</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="k">return</span><span class="p">;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="p">}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">authManager2</span><span class="p">.</span><span class="na">isMasterPasswordSet</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">booleanExtra</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">startActivity</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Intent</span><span class="p">(</span><span class="n">mainActivity</span><span class="p">,</span><span class="w"> </span><span class="n">LockerActivity</span><span class="p">.</span><span class="na">class</span><span class="p">));</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">finish</span><span class="p">();</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="k">return</span><span class="p">;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="p">}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">}</span><span class="w">
+</span></span></span></code></pre></div><p>This establishes the normal application flow:</p>
+<ol>
+<li>Launch Tide Lock.</li>
+<li>Create a master password if one has not been configured.</li>
+<li>Authenticate with the master password.</li>
+<li>Enter the password locker.</li>
+<li>Create or edit password entries.</li>
+</ol>
+
+
+
+
+<figure>
+    <img src="/posts/mhl/tide_lock/1.png" title="Figure 1 — Tide Lock master-password creation screen" style="display: block; margin: 0 auto;">
+    <figcaption class="text-sm text-center text-slate-500 dark:text-slate-300">
+        <strong>Figure 1 — Tide Lock master-password creation screen</strong>
+    </figcaption>  
+</figure>
+
+<p>Figure 1 shows the <code>Create Master Password</code> interface and identifies <code>CreateMasterPasswordActivity</code> as the active application component.</p>
+<hr>
+<h2 id="password-entries">Password Entries</h2>
+<p>After authentication, the application allows users to create password entries containing information such as:</p>
+<ul>
+<li>Website or service name</li>
+<li>URL</li>
+<li>Username</li>
+<li>Password</li>
+</ul>
+
+
+
+
+<figure>
+    <img src="/posts/mhl/tide_lock/2.png" title="Figure 2 — Unlocking the password locker" style="display: block; margin: 0 auto;">
+    <figcaption class="text-sm text-center text-slate-500 dark:text-slate-300">
+        <strong>Figure 2 — Unlocking the password locker</strong>
+    </figcaption>  
+</figure>
+
+<p>Figure 2 shows the master-password unlock interface. Once authentication succeeds, the user can access the stored password entries and add new credentials.</p>
+<p>A typical entry contains a website name, URL, username, and password. Tide Lock also provides functionality for backing up and restoring stored entries.</p>
+
+
+
+
+<figure>
+    <img src="/posts/mhl/tide_lock/4.png" title="Figure 3 — Adding and managing a password entry" style="display: block; margin: 0 auto;">
+    <figcaption class="text-sm text-center text-slate-500 dark:text-slate-300">
+        <strong>Figure 3 — Adding and managing a password entry</strong>
+    </figcaption>  
+</figure>
+
+<p>Figure 3 shows the <code>Add New Entry</code> interface. It includes fields for the website/service, URL, username, and password, along with <code>ADD ENTRY</code>, <code>BACKUP</code>, and <code>RESTORE</code> controls.</p>
+<p>After an entry is created, the application displays its details and provides controls for copying credentials, fetching the website favicon, and editing the entry.</p>
+
+
+
+
+<figure>
+    <img src="/posts/mhl/tide_lock/6.png" title="Figure 4 — Password details and the FETCH FAVICON functionality" style="display: block; margin: 0 auto;">
+    <figcaption class="text-sm text-center text-slate-500 dark:text-slate-300">
+        <strong>Figure 4 — Password details and the FETCH FAVICON functionality</strong>
+    </figcaption>  
+</figure>
+
+<p>The password-details view shown on Figure 4 exposes the functionality that becomes important later in the attack. The <code>FETCH FAVICON</code> button causes Tide Lock to process the URL associated with the password entry.</p>
+<hr>
+<h2 id="identifying-the-vulnerable-code-path">Identifying the Vulnerable Code Path</h2>
+<p>The vulnerable flow originates in <code>PasswordDetailDialogFragment</code>.</p>
+<p>The fragment registers an <code>OnClickListener</code> for the <code>fetchFaviconButton</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">PasswordDetailDialogFragment</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">DialogFragment</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nd">@Override</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onViewCreated</span><span class="p">(</span><span class="n">View</span><span class="w"> </span><span class="n">view</span><span class="p">,</span><span class="w"> </span><span class="n">Bundle</span><span class="w"> </span><span class="n">savedInstanceState</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">Button</span><span class="w"> </span><span class="n">button</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">view</span><span class="p">.</span><span class="na">findViewById</span><span class="p">(</span><span class="n">R</span><span class="p">.</span><span class="na">id</span><span class="p">.</span><span class="na">fetchFaviconButton</span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">button</span><span class="p">.</span><span class="na">setOnClickListener</span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">-&gt;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="n">PasswordDetailDialogFragment</span><span class="p">.</span><span class="na">onViewCreated$lambda$7</span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">                </span><span class="k">this</span><span class="p">,</span><span class="w"> </span><span class="n">view</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">            </span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">}</span><span class="w">
+</span></span></span></code></pre></div><p>The important observation is that clicking <strong>Fetch Favicon</strong> does more than retrieve an image. It retrieves the URL stored in the password entry and subsequently checks its scheme.</p>
+<hr>
+<h2 id="the-intent-uri-handling">The <code>intent:</code> URI Handling</h2>
+<p>The relevant handler retrieves the URL from the current <code>PasswordEntry</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="n">String</span><span class="w"> </span><span class="n">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">passwordEntry</span><span class="p">.</span><span class="na">getUrl</span><span class="p">();</span><span class="w">
+</span></span></span></code></pre></div><p>It then checks whether the URL begins with the string <code>intent:</code>. The string is not written directly in the Java code; instead, it is reconstructed through a native method:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">StringsKt</span><span class="p">.</span><span class="na">startsWith$default</span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">url</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">NativeUtils</span><span class="p">.</span><span class="na">INSTANCE</span><span class="p">.</span><span class="na">decodeScheme</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="kt">byte</span><span class="o">[]</span><span class="p">{</span><span class="n">67</span><span class="p">,</span><span class="w"> </span><span class="n">68</span><span class="p">,</span><span class="w"> </span><span class="n">94</span><span class="p">,</span><span class="w"> </span><span class="n">79</span><span class="p">,</span><span class="w"> </span><span class="n">68</span><span class="p">,</span><span class="w"> </span><span class="n">94</span><span class="p">,</span><span class="w"> </span><span class="n">16</span><span class="p">}),</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="n">2</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">Intent</span><span class="w"> </span><span class="n">uri</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Intent</span><span class="p">.</span><span class="na">parseUri</span><span class="p">(</span><span class="n">url</span><span class="p">,</span><span class="w"> </span><span class="n">1</span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">NativeUtils</span><span class="w"> </span><span class="n">nativeUtils</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NativeUtils</span><span class="p">.</span><span class="na">INSTANCE</span><span class="p">;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">nativeUtils</span><span class="p">.</span><span class="na">sanitizeIntent</span><span class="p">(</span><span class="n">uri</span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">uri</span><span class="p">.</span><span class="na">addFlags</span><span class="p">(</span><span class="n">268435456</span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">yayviewyay</span><span class="p">.</span><span class="na">getContext</span><span class="p">().</span><span class="na">startActivity</span><span class="p">(</span><span class="n">uri</span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">return</span><span class="p">;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">}</span><span class="w">
+</span></span></span></code></pre></div><p>The critical sequence is:</p>
+<ol>
+<li>Retrieve the stored URL.</li>
+<li>Determine whether it begins with <code>intent:</code>.</li>
+<li>Parse the string with <code>Intent.parseUri()</code>.</li>
+<li>Pass the resulting Intent through <code>sanitizeIntent()</code>.</li>
+<li>Add <code>FLAG_ACTIVITY_NEW_TASK</code>.</li>
+<li>Launch it with <code>startActivity()</code>.</li>
+</ol>
+
+
+
+
+<figure>
+    <img src="/posts/mhl/tide_lock/5.png" title="Figure 5 — URL editing and the vulnerable favicon workflow" style="display: block; margin: 0 auto;">
+    <figcaption class="text-sm text-center text-slate-500 dark:text-slate-300">
+        <strong>Figure 5 — URL editing and the vulnerable favicon workflow</strong>
+    </figcaption>  
+</figure>
+
+<p>Figure 5 shows the edit-password interface alongside the vulnerable <code>PasswordDetailDialogFragment</code> flow. By this when the URL uses the <code>intent</code> scheme, it is parsed as a URI and ultimately supplied to <code>startActivity()</code>.</p>
+<hr>
+<h2 id="native-url-scheme-obfuscation">Native URL-Scheme Obfuscation</h2>
+<p>Tide Lock uses a native JNI function named <code>NativeUtils_decodeScheme()</code> to decode the string used for the scheme check.</p>
+<p>The encoded byte array is:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">67 68 94 79 68 94 16
+</span></span></code></pre></div><p>The native implementation reverses the encoding by XORing every byte with <code>0x2A</code>:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="n">JNIEXPORT</span> <span class="n">jstring</span> <span class="n">JNICALL</span> <span class="nf">Java_com_mobilehackinglab_yay_tidelock_NativeUtils_decodeScheme</span><span class="p">(</span>
+</span></span><span class="line"><span class="cl">    <span class="n">JNIEnv</span> <span class="o">*</span><span class="n">env</span><span class="p">,</span> <span class="n">jobject</span> <span class="n">thiz</span><span class="p">,</span> <span class="n">jbyteArray</span> <span class="n">encoded</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="n">jsize</span> <span class="n">len</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">env</span><span class="p">)</span><span class="o">-&gt;</span><span class="nf">GetArrayLength</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">encoded</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="n">jbyte</span> <span class="o">*</span><span class="n">bytes</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">env</span><span class="p">)</span><span class="o">-&gt;</span><span class="nf">GetByteArrayElements</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">encoded</span><span class="p">,</span> <span class="nb">NULL</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">char</span> <span class="o">*</span><span class="n">decoded</span> <span class="o">=</span> <span class="p">(</span><span class="kt">char</span> <span class="o">*</span><span class="p">)</span><span class="nf">malloc</span><span class="p">(</span><span class="n">len</span> <span class="o">+</span> <span class="mi">1</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="p">(</span><span class="kt">int</span> <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">len</span><span class="p">;</span> <span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="n">decoded</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">bytes</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">^</span> <span class="mh">0x2A</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="n">decoded</span><span class="p">[</span><span class="n">len</span><span class="p">]</span> <span class="o">=</span> <span class="sc">&#39;\0&#39;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="o">*</span><span class="n">env</span><span class="p">)</span><span class="o">-&gt;</span><span class="nf">ReleaseByteArrayElements</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">encoded</span><span class="p">,</span> <span class="n">bytes</span><span class="p">,</span> <span class="n">JNI_ABORT</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="n">jstring</span> <span class="n">result</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">env</span><span class="p">)</span><span class="o">-&gt;</span><span class="nf">NewStringUTF</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">decoded</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">result</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><p>XORing the encoded bytes with <code>0x2A</code> produces:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">intent:
+</span></span></code></pre></div><p>This is only obfuscation, rather than a security boundary. Anyone inspecting the native implementation can recover the string used by the Java-side scheme check.</p>
+<hr>
+<h2 id="understanding-sanitizeintent">Understanding <code>sanitizeIntent()</code></h2>
+<p>At first glance, the presence of <code>sanitizeIntent()</code> might suggest that the application is safely handling the parsed Intent. The native implementation does perform several sanitization operations.</p>
+<p>It first restricts the Intent to the Tide Lock package:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="n">intent</span><span class="p">.</span><span class="na">setPackage</span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="s">&#34;com.mobilehackinglab.yay.tidelock&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">);</span><span class="w">
+</span></span></span></code></pre></div><p>It also clears the Intent&rsquo;s data:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="n">intent</span><span class="p">.</span><span class="na">setData</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span><span class="w">
+</span></span></span></code></pre></div><p>The implementation then accesses the Intent&rsquo;s extras and removes the existing key-value pairs.</p>
+<p>Finally, it adds a validation marker:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="n">intent</span><span class="p">.</span><span class="na">putExtra</span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="s">&#34;FLAG_REQUEST_VALID&#34;</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="kc">true</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">);</span><span class="w">
+</span></span></span></code></pre></div><p>The relevant native logic can be summarized as follows:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-c" data-lang="c"><span class="line"><span class="cl"><span class="c1">// Restrict the Intent to Tide Lock.
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="n">intent</span><span class="p">.</span><span class="nf">setPackage</span><span class="p">(</span><span class="s">&#34;com.mobilehackinglab.yay.tidelock&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// Remove the Intent&#39;s data URI.
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="n">intent</span><span class="p">.</span><span class="nf">setData</span><span class="p">(</span><span class="n">null</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// Enumerate and remove existing extras.
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="k">for</span> <span class="n">each</span> <span class="n">key</span> <span class="n">in</span> <span class="n">intent</span><span class="p">.</span><span class="nl">mExtras</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">    <span class="n">intent</span><span class="p">.</span><span class="nf">removeExtra</span><span class="p">(</span><span class="n">key</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// Mark the request as valid.
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="n">intent</span><span class="p">.</span><span class="nf">putExtra</span><span class="p">(</span><span class="s">&#34;FLAG_REQUEST_VALID&#34;</span><span class="p">,</span> <span class="nb">true</span><span class="p">);</span>
+</span></span></code></pre></div><p>The <code>NativeUtils_sanitizeIntent()</code> function performs the following sanitization operations: package restriction, removal of the data URI, removal of extras, and insertion of the <code>FLAG_REQUEST_VALID</code> value.</p>
+<h3 id="why-the-sanitization-does-not-prevent-the-lab-attack">Why the Sanitization Does Not Prevent the Lab Attack</h3>
+<p>The important detail is that sanitization does <strong>not</strong> make the Intent external or privileged. Instead, it restricts the target package to Tide Lock itself.</p>
+<p>That means an Intent containing an explicit component such as:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">com.mobilehackinglab.yay.tidelock/.FlagActivity
+</span></span></code></pre></div><p>can remain capable of targeting a component inside the Tide Lock package.</p>
+<p>The distinction is important:</p>
+<table>
+  <thead>
+      <tr>
+          <th>Property</th>
+          <th>Effect</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td><code>android:exported=&quot;false&quot;</code></td>
+          <td>Prevents other applications from directly launching the component</td>
+      </tr>
+      <tr>
+          <td><code>Intent.setPackage(...)</code></td>
+          <td>Restricts resolution to the specified package</td>
+      </tr>
+      <tr>
+          <td>Explicit component</td>
+          <td>Identifies a particular activity within that package</td>
+      </tr>
+      <tr>
+          <td>Internal <code>startActivity()</code></td>
+          <td>Allows the Tide Lock process to launch its own components</td>
+      </tr>
+  </tbody>
+</table>
+<p>Therefore, the security boundary being crossed is not necessarily &ldquo;external application directly launching <code>FlagActivity</code>.&rdquo; Instead, attacker-controlled data is being converted into an Intent and then acted upon <strong>inside the vulnerable application</strong>.</p>
+<hr>
+<h2 id="the-intended-target-flagactivity">The Intended Target: <code>FlagActivity</code></h2>
+<p>The lab uses <code>FlagActivity</code> as the target component.</p>
+<p>The following Intent URI is used:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">intent:#Intent;component=com.mobilehackinglab.yay.tidelock/.FlagActivity;end
+</span></span></code></pre></div><p>This is an explicit Android Intent URI. Its important fields are:</p>
+<table>
+  <thead>
+      <tr>
+          <th>Field</th>
+          <th>Value</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Scheme</td>
+          <td><code>intent:</code></td>
+      </tr>
+      <tr>
+          <td>Target package</td>
+          <td><code>com.mobilehackinglab.yay.tidelock</code></td>
+      </tr>
+      <tr>
+          <td>Target activity</td>
+          <td><code>.FlagActivity</code></td>
+      </tr>
+  </tbody>
+</table>
+<p>When Tide Lock processes the URL through the vulnerable favicon flow, the URI is parsed into an Android <code>Intent</code>, sanitized, and passed to <code>startActivity()</code>.</p>
+<hr>
+<h2 id="why-the-initial-injection-attempt-fails">Why the Initial Injection Attempt Fails</h2>
+<p>There is an important defensive check in the application when creating a <strong>new</strong> password entry.</p>
+<p>The application validates the URL against a hard-coded list of accepted schemes:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">isValidUrl</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">url</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">asList</span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="s">&#34;http://&#34;</span><span class="p">,</span><span class="w"> </span><span class="s">&#34;https://&#34;</span><span class="p">,</span><span class="w"> </span><span class="s">&#34;ftp://&#34;</span><span class="p">,</span><span class="w"> </span><span class="s">&#34;smb://&#34;</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="s">&#34;rdp://&#34;</span><span class="p">,</span><span class="w"> </span><span class="s">&#34;ssh://&#34;</span><span class="p">,</span><span class="w"> </span><span class="s">&#34;scp://&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">scheme</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">list</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">url</span><span class="p">.</span><span class="na">startsWith</span><span class="p">(</span><span class="n">scheme</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">}</span><span class="w">
+</span></span></span></code></pre></div><p>If the URL does not match one of these prefixes, Tide Lock displays an error dialog.</p>
+
+
+
+
+<figure>
+    <img src="/posts/mhl/tide_lock/20.png" title="Figure 6 — URL-scheme whitelist during new-entry creation" style="display: block; margin: 0 auto;">
+    <figcaption class="text-sm text-center text-slate-500 dark:text-slate-300">
+        <strong>Figure 6 — URL-scheme whitelist during new-entry creation</strong>
+    </figcaption>  
+</figure>
+
+<p>Figure 6 demonstrates the application&rsquo;s response when an <code>intent:</code> URI is entered as a new password entry. The dialog lists the allowed schemes:</p>
+<ul>
+<li><code>http://</code></li>
+<li><code>https://</code></li>
+<li><code>ftp://</code></li>
+<li><code>smb://</code></li>
+<li><code>rdp://</code></li>
+<li><code>ssh://</code></li>
+<li><code>scp://</code></li>
+</ul>
+<p>Notably, <code>intent:</code> is absent from the list.</p>
+<p>The validation is straightforward:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">isValidUrl</span><span class="p">(</span><span class="n">string2</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">new</span><span class="w"> </span><span class="n">AlertDialog</span><span class="p">.</span><span class="na">Builder</span><span class="p">(</span><span class="k">this</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="p">.</span><span class="na">setTitle</span><span class="p">(</span><span class="s">&#34;Invalid URL Scheme&#34;</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="p">.</span><span class="na">setMessage</span><span class="p">(</span><span class="s">&#34;The following URL schemes are allowed:\n\n&#34;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">allowedSchemes</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="p">.</span><span class="na">setPositiveButton</span><span class="p">(</span><span class="s">&#34;OK&#34;</span><span class="p">,</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="p">.</span><span class="na">show</span><span class="p">();</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">return</span><span class="p">;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">}</span><span class="w">
+</span></span></span></code></pre></div><p>The new-entry path therefore blocks a direct attempt to save an <code>intent:</code> URI.</p>
+<hr>
+<h2 id="the-validation-bypass-editing-an-existing-entry">The Validation Bypass: Editing an Existing Entry</h2>
+<p>The more significant issue appears in <code>EditPasswordActivity</code>.</p>
+<p>The new-entry workflow validates the URL before storing it. The edit workflow, however, constructs a new <code>PasswordEntry</code> directly from the values in the edit fields.</p>
+<p>The relevant code is:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onCreate$lambda$0</span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">EditPasswordActivity</span><span class="w"> </span><span class="k">this</span><span class="n">$0</span><span class="p">,</span><span class="w"> </span><span class="n">PasswordEntry</span><span class="w"> </span><span class="n">passwordEntry</span><span class="p">,</span><span class="w"> </span><span class="n">View</span><span class="w"> </span><span class="n">view</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">EditText</span><span class="w"> </span><span class="n">editText2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="n">$0</span><span class="p">.</span><span class="na">urlEditText</span><span class="p">;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="n">string2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">editText2</span><span class="p">.</span><span class="na">getText</span><span class="p">().</span><span class="na">toString</span><span class="p">();</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="n">PasswordEntry</span><span class="w"> </span><span class="n">passwordEntry2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">PasswordEntry</span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">string</span><span class="p">,</span><span class="w"> </span><span class="n">string2</span><span class="p">,</span><span class="w"> </span><span class="n">string3</span><span class="p">,</span><span class="w"> </span><span class="n">editText4</span><span class="p">.</span><span class="na">getText</span><span class="p">().</span><span class="na">toString</span><span class="p">(),</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="n">passwordEntry</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">passwordEntry</span><span class="p">.</span><span class="na">getFavicon</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">}</span><span class="w">
+</span></span></span></code></pre></div><p>There is no corresponding call to <code>isValidUrl()</code> in the shown update path.</p>
+<p>The result is an inconsistent validation model:</p>
+<table>
+  <thead>
+      <tr>
+          <th>Operation</th>
+          <th>URL validation</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Create a new entry</td>
+          <td>Allowed schemes are checked</td>
+      </tr>
+      <tr>
+          <td>Edit an existing entry</td>
+          <td>URL is accepted without the same validation</td>
+      </tr>
+      <tr>
+          <td>Fetch favicon</td>
+          <td>Stored URL can reach the <code>intent:</code> parsing branch</td>
+      </tr>
+  </tbody>
+</table>
+<p>This difference is the key to reaching the vulnerable code path.</p>
+<h3 id="the-security-lesson">The Security Lesson</h3>
+<p>Input validation must be applied consistently at every point where attacker-controlled data enters or changes security-sensitive state.</p>
+<p>Validating only during creation is insufficient when the same field can later be modified through another workflow.</p>
+<p>In this case:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">New entry
+</span></span><span class="line"><span class="cl">    |
+</span></span><span class="line"><span class="cl">    +--&gt; URL whitelist
+</span></span><span class="line"><span class="cl">            |
+</span></span><span class="line"><span class="cl">            +--&gt; intent: rejected
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">Existing entry
+</span></span><span class="line"><span class="cl">    |
+</span></span><span class="line"><span class="cl">    +--&gt; Edit URL
+</span></span><span class="line"><span class="cl">            |
+</span></span><span class="line"><span class="cl">            +--&gt; No equivalent validation
+</span></span><span class="line"><span class="cl">                    |
+</span></span><span class="line"><span class="cl">                    +--&gt; intent: stored
+</span></span><span class="line"><span class="cl">                            |
+</span></span><span class="line"><span class="cl">                            +--&gt; Fetch Favicon
+</span></span><span class="line"><span class="cl">                                    |
+</span></span><span class="line"><span class="cl">                                    +--&gt; Intent.parseUri()
+</span></span><span class="line"><span class="cl">                                            |
+</span></span><span class="line"><span class="cl">                                            +--&gt; startActivity()
+</span></span></code></pre></div><hr>
+<h2 id="triggering-the-vulnerable-flow">Triggering the Vulnerable Flow</h2>
+<p>Once the URL field of an existing entry contains the crafted Intent URI, the <code>FETCH FAVICON</code> button becomes the trigger.</p>
+<p>The relevant payload used in the lab is:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">intent:#Intent;component=com.mobilehackinglab.yay.tidelock/.FlagActivity;end
+</span></span></code></pre></div><p>The important point is that the payload is not supplied directly to <code>startActivity()</code>. It first travels through the application&rsquo;s URL-processing logic:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">Stored URL
+</span></span><span class="line"><span class="cl">   |
+</span></span><span class="line"><span class="cl">   v
+</span></span><span class="line"><span class="cl">PasswordEntry.getUrl()
+</span></span><span class="line"><span class="cl">   |
+</span></span><span class="line"><span class="cl">   v
+</span></span><span class="line"><span class="cl">Check for &#34;intent:&#34;
+</span></span><span class="line"><span class="cl">   |
+</span></span><span class="line"><span class="cl">   v
+</span></span><span class="line"><span class="cl">Intent.parseUri(url, 1)
+</span></span><span class="line"><span class="cl">   |
+</span></span><span class="line"><span class="cl">   v
+</span></span><span class="line"><span class="cl">NativeUtils.sanitizeIntent(uri)
+</span></span><span class="line"><span class="cl">   |
+</span></span><span class="line"><span class="cl">   v
+</span></span><span class="line"><span class="cl">Add FLAG_ACTIVITY_NEW_TASK
+</span></span><span class="line"><span class="cl">   |
+</span></span><span class="line"><span class="cl">   v
+</span></span><span class="line"><span class="cl">Context.startActivity(uri)
+</span></span></code></pre></div>
+
+
+
+<figure>
+    <img src="/posts/mhl/tide_lock/27.png" title="Figure 7 — Edited entry containing the Intent URI" style="display: block; margin: 0 auto;">
+    <figcaption class="text-sm text-center text-slate-500 dark:text-slate-300">
+        <strong>Figure 7 — Edited entry containing the Intent URI</strong>
+    </figcaption>  
+</figure>
+
+<p>Figure 7 shows an edited password entry whose URL contains the explicit <code>FlagActivity</code> Intent URI. The screenshot also highlights the <code>FETCH FAVICON</code> button that triggers the vulnerable processing path.</p>
+<p>When <code>FETCH FAVICON</code> is clicked, the URL is processed by the code described above. The explicit component points the resulting Intent at the application&rsquo;s internal <code>FlagActivity</code>.</p>
+<hr>
+<h2 id="lab-result">Lab Result</h2>
+<p>The lab ultimately reaches <code>FlagActivity</code>, which displays the challenge flag.</p>
+
+
+
+
+<figure>
+    <img src="/posts/mhl/tide_lock/28.png" title="Figure 8 — `FlagActivity` displaying the challenge flag" style="display: block; margin: 0 auto;">
+    <figcaption class="text-sm text-center text-slate-500 dark:text-slate-300">
+        <strong>Figure 8 — `FlagActivity` displaying the challenge flag</strong>
+    </figcaption>  
+</figure>
+
+<p>Figure 8 shows <code>FlagActivity</code> displaying the flag and indicates that it is also copied to the application&rsquo;s private storage area. Note that, in the emulator, only a fake flag is displayed, whereas in the MHL lab environment, the correct flag is obtained.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">/storage/emulated/0/Android/data/com.mobilehackinglab.yay.tidelock/files/flag.txt
+</span></span></code></pre></div><hr>
+<h2 id="root-cause">Root Cause</h2>
+<p>The vulnerability is best understood as a combination of several implementation decisions rather than a single API call.</p>
+<h3 id="1-a-security-sensitive-field-is-treated-as-a-url">1. A security-sensitive field is treated as a URL</h3>
+<p>The password entry stores a URL supplied through the application UI. That value is later reused by another feature.</p>
+<h3 id="2-validation-is-inconsistent">2. Validation is inconsistent</h3>
+<p>The new-entry workflow restricts URLs to a fixed set of schemes, but the demonstrated edit workflow does not perform the same validation.</p>
+<h3 id="3-intent-urls-are-deliberately-recognized">3. <code>intent:</code> URLs are deliberately recognized</h3>
+<p>The favicon functionality contains a special branch for URLs beginning with <code>intent:</code>.</p>
+<h3 id="4-the-url-is-converted-into-an-android-intent">4. The URL is converted into an Android Intent</h3>
+<p><code>Intent.parseUri()</code> turns the stored string into an executable Intent representation.</p>
+<h3 id="5-the-resulting-intent-is-launched">5. The resulting Intent is launched</h3>
+<p>The application eventually passes the parsed Intent to <code>startActivity()</code>.</p>
+<h3 id="6-package-restriction-is-not-equivalent-to-component-authorization">6. Package restriction is not equivalent to component authorization</h3>
+<p>Although <code>sanitizeIntent()</code> restricts the Intent to Tide Lock&rsquo;s package, it still allows an explicit target within that package, as demonstrated by the Intent targeting <code>FlagActivity</code>.</p>
+<p>Taken together, these behaviors allow a value that is rejected by one input path to be introduced through another and subsequently interpreted as an Android Intent.</p>
+<hr>
+<h2 id="recommended-remediation">Recommended Remediation</h2>
+<p>A secure implementation should avoid treating user-controlled URL strings as executable Intent descriptions.</p>
+<h3 id="apply-url-validation-consistently">Apply URL validation consistently</h3>
+<p>The same validation policy should be used when:</p>
+<ul>
+<li>Creating an entry</li>
+<li>Editing an entry</li>
+<li>Importing entries</li>
+<li>Restoring backups</li>
+<li>Processing stored URLs</li>
+</ul>
+<p>Validation should not depend on which UI path was used to supply the value.</p>
+<h3 id="do-not-parse-arbitrary-intent-uris">Do not parse arbitrary <code>intent:</code> URIs</h3>
+<p>The safest approach for a favicon feature is to accept ordinary web URLs and construct the required network request explicitly.</p>
+<p>For example:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="n">Uri</span><span class="w"> </span><span class="n">uri</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Uri</span><span class="p">.</span><span class="na">parse</span><span class="p">(</span><span class="n">url</span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="s">&#34;https&#34;</span><span class="p">.</span><span class="na">equalsIgnoreCase</span><span class="p">(</span><span class="n">uri</span><span class="p">.</span><span class="na">getScheme</span><span class="p">())</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="s">&#34;http&#34;</span><span class="p">.</span><span class="na">equalsIgnoreCase</span><span class="p">(</span><span class="n">uri</span><span class="p">.</span><span class="na">getScheme</span><span class="p">()))</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">(</span><span class="s">&#34;Unsupported URL scheme&#34;</span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">}</span><span class="w">
+</span></span></span></code></pre></div><p>The application can then use the URL strictly as a network resource rather than interpreting it as an Android Intent.</p>
+<h3 id="prefer-an-explicit-allowlist">Prefer an explicit allowlist</h3>
+<p>If the feature genuinely requires multiple protocols, validate the parsed URI scheme against a narrowly defined allowlist.</p>
+<p>For example:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-java" data-lang="java"><span class="line"><span class="cl"><span class="n">Set</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">allowedSchemes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Set</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="s">&#34;http&#34;</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="s">&#34;https&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="n">Uri</span><span class="w"> </span><span class="n">uri</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Uri</span><span class="p">.</span><span class="na">parse</span><span class="p">(</span><span class="n">url</span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="n">String</span><span class="w"> </span><span class="n">scheme</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">uri</span><span class="p">.</span><span class="na">getScheme</span><span class="p">();</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">scheme</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="o">!</span><span class="n">allowedSchemes</span><span class="p">.</span><span class="na">contains</span><span class="p">(</span><span class="n">scheme</span><span class="p">.</span><span class="na">toLowerCase</span><span class="p">(</span><span class="n">Locale</span><span class="p">.</span><span class="na">ROOT</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SecurityException</span><span class="p">(</span><span class="s">&#34;Unsupported URL scheme&#34;</span><span class="p">);</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="p">}</span><span class="w">
+</span></span></span></code></pre></div><p>The exact allowlist should match the application&rsquo;s functional requirements.</p>
+<h3 id="avoid-relying-on-obfuscation">Avoid relying on obfuscation</h3>
+<p>The native XOR transformation does not provide meaningful security. A hard-coded string can be recovered from the application binary.</p>
+<p>Security decisions should be enforced through actual authorization and validation logic rather than obscuring sensitive strings.</p>
+<h3 id="treat-intent-construction-as-a-privileged-operation">Treat Intent construction as a privileged operation</h3>
+<p>If an application must launch an activity based on user-controlled input, it should not allow the input to specify arbitrary:</p>
+<ul>
+<li>Package names</li>
+<li>Component names</li>
+<li>Actions</li>
+<li>Categories</li>
+<li>Flags</li>
+<li>Extras</li>
+<li>Data URIs</li>
+</ul>
+<p>Instead, the application should construct the Intent itself from trusted, explicitly validated values.</p>
+<hr>
+<h2 id="key-takeaways">Key Takeaways</h2>
+<p>The Tide Lock lab demonstrates a common Android security mistake: <strong>confusing data validation with safe Intent handling</strong>.</p>
+<p>The important observations are:</p>
+<ol>
+<li><code>MainActivity</code> controls the application&rsquo;s initial navigation.</li>
+<li><code>FlagActivity</code> is declared with <code>android:exported=&quot;false&quot;</code>.</li>
+<li>New password entries enforce a URL-scheme allowlist.</li>
+<li>The edit workflow does not apply the same URL validation shown in the new-entry workflow.</li>
+<li>The favicon feature recognizes the <code>intent:</code> scheme.</li>
+<li><code>Intent.parseUri()</code> converts the stored URL into an Android <code>Intent</code>.</li>
+<li><code>sanitizeIntent()</code> restricts the package and removes data/extras, but the explicit internal component remains relevant.</li>
+<li><code>startActivity()</code> is eventually called with the resulting Intent.</li>
+<li>The crafted URI targets <code>com.mobilehackinglab.yay.tidelock/.FlagActivity</code>.</li>
+<li>The lab&rsquo;s <code>FlagActivity</code> reveals the challenge flag.</li>
+</ol>
+<p>The central lesson is that <strong>untrusted strings should remain data throughout their lifetime unless there is a strong, explicitly controlled reason to interpret them as executable platform objects</strong>. In Android applications, particularly sensitive operations such as Intent creation and component launching should be driven by trusted application logic rather than arbitrary user-controlled strings.</p>
+
+      </article>
+
+      
+      
+
+
+  
+<script type="text/javascript">
+  (function() {
+    const themeToggle = document.querySelector('.darkmode-toggle input');
+    const light = 'light';
+    const dark = 'dark';
+    let isDark = localStorage.theme === dark || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    let theme = isDark ? dark : light;
+
+    const s = document.createElement('script');
+    s.type = 'text/javascript';
+    const dataset = {
+        repo: 'cyberjagadeesh\/cyberjagadeesh.github.io',
+        repoId: 'R_kgDOMfA4MA',
+        category: 'General',
+        categoryId: 'DIC_kwDOMfA4MM4ChYzn',
+        mapping: 'url',
+        reactionsEnabled: '1',
+        emitMetadata: '0',
+        theme: theme,
+        lang: 'en',
+    };
+    s.src = 'https://giscus.app/client.js';
+    s.crossorigin = 'anonymous';
+    s.async = true;
+    Object.entries(dataset).forEach(function(a) {
+        return s.dataset[a[0]] = a[1];
+    });
+
+    const curScriptElement = document.currentScript;
+    curScriptElement.parentNode.insertBefore(s, curScriptElement);
+
+    function sendMessage(message) {
+      const iframe = document.querySelector('iframe.giscus-frame');
+      
+      if (!iframe) return;
+      iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+    }
+
+    themeToggle.addEventListener('change', function () {
+      if (this.checked) {
+        theme = dark;
+      } else {
+        theme = light;
+      }
+      sendMessage({
+        setConfig: {
+          theme: theme,
+        }
+      });
+    });
+  })();
+</script>
+  
+
+
+      
+
+    </div>
+  </div>
+</div>
+
+  </main>
+  <footer class="flex flex-none justify-center">
+    <section class="flex flex-col md:flex-row mx-2 md:mx-0 gap-2 md:gap-0 justify-between w-full max-w-4xl lg:max-w-5xl py-6 text-slate-500 dark:text-slate-300">
+  <div class="flex flex-row">
+    
+  
+  
+  
+  
+  
+  
+  
+  
+    <a href="https://www.linkedin.com/in/jagadeeshwaran-m-27598134b" target="_blank" title="LinkedIn" class="flex flex-row mr-2">
+      <span class="hidden">LinkedIn</span>
+      <i class="h-6 w-6 flex-none"> <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-brand-linkedin" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"></path>
+   <path d="M8 11l0 5"></path>
+   <path d="M8 8l0 .01"></path>
+   <path d="M12 16l0 -5"></path>
+   <path d="M16 16v-3a2 2 0 0 0 -4 0"></path>
+</svg>
+ </i>
+    </a>
+  
+  
+  
+  
+  
+  
+
+
+  </div>
+  <div class="grow"></div>
+  <div class="flex flex-row">
+    <i class="h-6 w-6 flex-none"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-copyright" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+   <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"></path>
+   <path d="M14 9.75a3.016 3.016 0 0 0 -4.163 .173a2.993 2.993 0 0 0 0 4.154a3.016 3.016 0 0 0 4.163 .173"></path>
+</svg>
+</i> 2024 - 2026 CyberJagadeesh
+    
+  </div>
+  
+</section>
+
+  </footer>
+  <script src="/main.min.c6372b6836971865bd94bfde974748aca8415824a2facab6ccd66a87384bfacb.js"></script>
+
+<div class="hidden top-1 right-1" id="code-copy">
+  <i class="h-6 w-6 block">
+    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-copy" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+  <path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z" />
+  <path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" />
+</svg>
+
+  </i>
+</div>
+<div class="hidden top-1 right-1" id="code-copy-done">
+  <i class="h-6 w-6 block">
+    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-check" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+  <path d="M5 12l5 5l10 -10" />
+</svg>
+
+  </i>
+</div><script src="/code-copy.min.e7b2a74adef1ed474c335c8bd5e7832b2316b8842b0f9184d65286c5bd64f51a.js"></script>
+
+
+
+
+
+</body>
+</html>
